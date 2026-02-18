@@ -1,0 +1,1404 @@
+===== src/App.tsx =====
+import React, { useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import Layout from './components/Layout';
+import AdminDashboard from './pages/AdminDashboard';
+import CustomerDashboard from './pages/CustomerDashboard';
+import CustomersPage from './pages/CustomersPage';
+import PackagesPage from './pages/PackagesPage';
+import TransactionsPage from './pages/TransactionsPage';
+
+const AppContent: React.FC = () => {
+  const { user } = useAuth();
+  const [currentPage, setCurrentPage] = useState('dashboard');
+
+  if (!user) return <LoginPage />;
+
+  const renderPage = () => {
+    if (user.role === 'admin') {
+      switch (currentPage) {
+        case 'dashboard': return <AdminDashboard />;
+        case 'customers': return <CustomersPage />;
+        case 'packages': return <PackagesPage />;
+        case 'transactions': return <TransactionsPage />;
+        default: return <AdminDashboard />;
+      }
+    } else {
+      switch (currentPage) {
+        case 'dashboard': return <CustomerDashboard onNavigate={setCurrentPage} />;
+        case 'packages': return <PackagesPage onNavigate={setCurrentPage} />;
+        case 'my-transactions': return <TransactionsPage myOnly />;
+        default: return <CustomerDashboard onNavigate={setCurrentPage} />;
+      }
+    }
+  };
+
+  return (
+    <Layout currentPage={currentPage} onNavigate={setCurrentPage}>
+      {renderPage()}
+    </Layout>
+  );
+};
+
+const App: React.FC = () => (
+  <AuthProvider>
+    <AppContent />
+  </AuthProvider>
+);
+
+export default App;
+
+
+===== src/components/Layout.tsx =====
+import React, { useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import {
+  Wifi,
+  LayoutDashboard,
+  Users,
+  Package,
+  Receipt,
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+} from "lucide-react";
+
+interface LayoutProps {
+  children: React.ReactNode;
+  currentPage: string;
+  onNavigate: (page: string) => void;
+}
+
+const Layout: React.FC<LayoutProps> = ({
+  children,
+  currentPage,
+  onNavigate,
+}) => {
+  const { user, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const adminNav = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "customers", label: "Pelanggan", icon: Users },
+    { id: "packages", label: "Paket Data", icon: Package },
+    { id: "transactions", label: "Transaksi", icon: Receipt },
+  ];
+
+  const customerNav = [
+    { id: "dashboard", label: "Beranda", icon: LayoutDashboard },
+    { id: "packages", label: "Beli Paket", icon: Package },
+    { id: "my-transactions", label: "Riwayat", icon: Receipt },
+  ];
+
+  const navItems = user?.role === "admin" ? adminNav : customerNav;
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/60 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-30 w-64 bg-slate-900/95 backdrop-blur border-r border-slate-700/50 flex flex-col transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+      >
+        {/* Logo */}
+        <div className="p-5 border-b border-slate-700/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-cyan-400 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+              <Wifi className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-white tracking-tight">
+                DataPaket
+              </h1>
+              <p className="text-cyan-400 text-xs font-semibold tracking-widest uppercase">
+                Internet Store
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* User info */}
+        <div className="px-4 py-4 border-b border-slate-700/30">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/50">
+            <div className="w-9 h-9 rounded-xl bg-linear-to-br from-cyan-500/20 to-violet-600/20 border border-slate-700 flex items-center justify-center text-cyan-400 font-bold text-sm">
+              {user?.avatar}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white text-sm font-semibold truncate">
+                {user?.name}
+              </p>
+              <p className="text-slate-500 text-xs capitalize">{user?.role}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onNavigate(item.id);
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
+                  active
+                    ? "bg-linear-to-r from-cyan-500/20 to-violet-600/10 text-cyan-400 border border-cyan-500/20"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${active ? "text-cyan-400" : "group-hover:text-cyan-400"}`}
+                />
+                {item.label}
+                {active && (
+                  <ChevronRight className="w-3 h-3 ml-auto text-cyan-400" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Logout */}
+        <div className="p-4 border-t border-slate-700/30">
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+          >
+            <LogOut className="w-4 h-4" />
+            Keluar
+          </button>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Topbar */}
+        <header className="h-14 bg-slate-900/80 backdrop-blur border-b border-slate-700/50 flex items-center px-4 gap-4 sticky top-0 z-10">
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="lg:hidden text-slate-400 hover:text-white p-1"
+          >
+            {sidebarOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
+          <div className="flex-1" />
+          <div className="flex items-center gap-2 text-sm text-slate-400">
+            <div className="w-7 h-7 rounded-lg bg-linear-to-br from-cyan-500/20 to-violet-600/20 border border-slate-700 flex items-center justify-center text-cyan-400 font-bold text-xs">
+              {user?.avatar}
+            </div>
+            <span className="hidden sm:block text-slate-300 font-medium">
+              {user?.name}
+            </span>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="flex-1 p-4 sm:p-6 overflow-auto">{children}</main>
+      </div>
+    </div>
+  );
+};
+
+export default Layout;
+
+
+===== src/context/AuthContext.tsx =====
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { User, AuthContextType } from '../types';
+import { authApi } from '../utils/api';
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem('datapaket_user');
+    if (stored) setUser(JSON.parse(stored));
+  }, []);
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      const found = await authApi.login(email, password);
+      if (found) {
+        setUser(found);
+        localStorage.setItem('datapaket_user', JSON.stringify(found));
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('datapaket_user');
+  };
+
+  const updateUser = (updated: User) => {
+    setUser(updated);
+    localStorage.setItem('datapaket_user', JSON.stringify(updated));
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+};
+
+
+===== src/main.tsx =====
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+
+===== src/pages/AdminDashboard.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Users, Package, Receipt, TrendingUp, ArrowUpRight } from 'lucide-react';
+import { usersApi, packagesApi, transactionsApi, formatRupiah } from '../utils/api';
+import type { Transaction, User } from '../types';
+
+const AdminDashboard: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [packages, setPackages] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([usersApi.getAll(), packagesApi.getAll(), transactionsApi.getAll()])
+      .then(([u, p, t]) => {
+        setUsers(u.filter((x: User) => x.role === 'customer'));
+        setPackages(p);
+        setTransactions(t);
+        setLoading(false);
+      });
+  }, []);
+
+  const totalRevenue = transactions.filter(t => t.status === 'success').reduce((s, t) => s + t.amount, 0);
+
+  const stats = [
+    { label: 'Total Pelanggan', value: users.length, icon: Users, color: 'from-cyan-500 to-cyan-600', glow: 'shadow-cyan-500/20' },
+    { label: 'Paket Tersedia', value: packages.length, icon: Package, color: 'from-violet-500 to-violet-600', glow: 'shadow-violet-500/20' },
+    { label: 'Total Transaksi', value: transactions.length, icon: Receipt, color: 'from-amber-500 to-amber-600', glow: 'shadow-amber-500/20' },
+    { label: 'Total Pendapatan', value: formatRupiah(totalRevenue), icon: TrendingUp, color: 'from-emerald-500 to-emerald-600', glow: 'shadow-emerald-500/20' },
+  ];
+
+  if (loading) return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-black text-white">Dashboard</h2>
+        <p className="text-slate-400 text-sm mt-1">Selamat datang kembali, Admin</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map((s, i) => {
+          const Icon = s.icon;
+          return (
+            <div key={i} className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5 hover:border-slate-600/50 transition-all">
+              <div className="flex items-start justify-between mb-4">
+                <div className={`w-11 h-11 rounded-xl bg-linear-to-br ${s.color} flex items-center justify-center shadow-lg ${s.glow}`}>
+                  <Icon className="w-5 h-5 text-white" />
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-slate-600" />
+              </div>
+              <p className="text-2xl font-black text-white">{s.value}</p>
+              <p className="text-slate-400 text-sm mt-1">{s.label}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Recent Transactions */}
+      <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5">
+        <h3 className="text-white font-bold mb-4 flex items-center gap-2">
+          <Receipt className="w-4 h-4 text-cyan-400" />
+          Transaksi Terbaru
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700/50">
+                <th className="text-left text-slate-500 font-medium pb-3">Kode</th>
+                <th className="text-left text-slate-500 font-medium pb-3">Paket</th>
+                <th className="text-left text-slate-500 font-medium pb-3">Nominal</th>
+                <th className="text-left text-slate-500 font-medium pb-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="space-y-2">
+              {transactions.slice(-5).reverse().map(t => (
+                <tr key={t.id} className="border-b border-slate-800/50">
+                  <td className="py-3 text-slate-300 font-mono text-xs">{t.transactionCode}</td>
+                  <td className="py-3 text-white">{t.packageName}</td>
+                  <td className="py-3 text-emerald-400 font-semibold">{formatRupiah(t.amount)}</td>
+                  <td className="py-3">
+                    <span className={`px-2 py-1 rounded-lg text-xs font-semibold ${
+                      t.status === 'success' ? 'bg-emerald-500/20 text-emerald-400' :
+                      t.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
+                      'bg-red-500/20 text-red-400'
+                    }`}>{t.status === 'success' ? 'Berhasil' : t.status === 'pending' ? 'Pending' : 'Gagal'}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;
+
+
+===== src/pages/CustomerDashboard.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Zap, Receipt, Package, TrendingUp, Wifi, Clock } from 'lucide-react';
+import { transactionsApi, packagesApi, formatRupiah } from '../utils/api';
+import type { Transaction } from '../types';
+import { useAuth } from '../context/AuthContext';
+
+interface CustomerDashboardProps {
+  onNavigate: (page: string) => void;
+}
+
+const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onNavigate }) => {
+  const { user } = useAuth();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [packages, setPackages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      transactionsApi.getByUserId(user!.id),
+      packagesApi.getAll(),
+    ]).then(([t, p]) => {
+      setTransactions(t);
+      setPackages(p);
+      setLoading(false);
+    });
+  }, []);
+
+  const totalSpent = transactions.filter(t => t.status === 'success').reduce((s, t) => s + t.amount, 0);
+  const lastTx = transactions[transactions.length - 1];
+
+  if (loading) return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="space-y-6">
+      {/* Hero welcome */}
+      <div className="relative bg-linear-to-br from-slate-900 to-slate-800 border border-slate-700/50 rounded-3xl p-6 overflow-hidden">
+        <div className="absolute top-0 right-0 w-48 h-48 bg-cyan-500/5 rounded-full -translate-y-12 translate-x-12" />
+        <div className="absolute bottom-0 left-0 w-32 h-32 bg-violet-500/5 rounded-full translate-y-8 -translate-x-8" />
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-1">
+            <Wifi className="w-4 h-4 text-cyan-400" />
+            <span className="text-cyan-400 text-xs font-semibold tracking-wider uppercase">DataPaket</span>
+          </div>
+          <h2 className="text-2xl font-black text-white mb-1">Halo, {user?.name.split(' ')[0]}! 👋</h2>
+          <p className="text-slate-400 text-sm">Yuk cari paket internet terbaik untukmu</p>
+          <div className="mt-4 flex items-center gap-4">
+            <div>
+              <p className="text-slate-500 text-xs">Saldo Kamu</p>
+              <p className="text-white font-black text-2xl">{formatRupiah(user?.balance || 0)}</p>
+            </div>
+            <button
+              onClick={() => onNavigate('packages')}
+              className="ml-auto flex items-center gap-2 bg-linear-to-r from-cyan-500 to-violet-600 text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/30 hover:-translate-y-0.5 transition-all"
+            >
+              <Zap className="w-4 h-4" />
+              Beli Paket
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-4">
+          <div className="w-9 h-9 rounded-xl bg-violet-500/20 flex items-center justify-center mb-3">
+            <Receipt className="w-4 h-4 text-violet-400" />
+          </div>
+          <p className="text-2xl font-black text-white">{transactions.length}</p>
+          <p className="text-slate-400 text-xs mt-1">Total Transaksi</p>
+        </div>
+        <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-4">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center mb-3">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+          </div>
+          <p className="text-2xl font-black text-white">{formatRupiah(totalSpent)}</p>
+          <p className="text-slate-400 text-xs mt-1">Total Pengeluaran</p>
+        </div>
+      </div>
+
+      {/* Popular packages */}
+      <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-white font-bold flex items-center gap-2"><Package className="w-4 h-4 text-cyan-400" />Paket Populer</h3>
+          <button onClick={() => onNavigate('packages')} className="text-cyan-400 text-xs hover:underline">Lihat Semua</button>
+        </div>
+        <div className="space-y-2">
+          {packages.filter(p => p.popular).map(p => (
+            <div key={p.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 hover:bg-slate-800 transition-all cursor-pointer" onClick={() => onNavigate('packages')}>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${p.color}20` }}>
+                <Zap className="w-5 h-5" style={{ color: p.color }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-white text-sm font-semibold">{p.name}</p>
+                <p className="text-slate-500 text-xs">{p.data} • {p.validity} hari</p>
+              </div>
+              <p className="text-white font-bold text-sm shrink-0">{formatRupiah(p.price)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Last transaction */}
+      {lastTx && (
+        <div className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5">
+          <h3 className="text-white font-bold mb-3 flex items-center gap-2"><Clock className="w-4 h-4 text-cyan-400" />Transaksi Terakhir</h3>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center shrink-0">
+              <Package className="w-5 h-5 text-cyan-400" />
+            </div>
+            <div className="flex-1">
+              <p className="text-white font-semibold">{lastTx.packageName}</p>
+              <p className="text-slate-500 text-xs">{new Date(lastTx.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-emerald-400 font-bold">{formatRupiah(lastTx.amount)}</p>
+              <span className={`text-xs font-semibold ${lastTx.status === 'success' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {lastTx.status === 'success' ? 'Berhasil' : 'Pending'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CustomerDashboard;
+
+
+===== src/pages/CustomersPage.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2, X, Check, Phone, Mail, Wallet } from 'lucide-react';
+import { usersApi, formatRupiah } from '../utils/api';
+import type { User } from '../types';
+
+const CustomersPage: React.FC = () => {
+  const [customers, setCustomers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState<'add' | 'edit' | null>(null);
+  const [selected, setSelected] = useState<User | null>(null);
+  const [delConfirm, setDelConfirm] = useState<number | null>(null);
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', balance: '' });
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const load = () => {
+    usersApi.getAll().then(all => {
+      setCustomers(all.filter((u: User) => u.role === 'customer'));
+      setLoading(false);
+    });
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const openAdd = () => {
+    setForm({ name: '', email: '', password: 'user123', phone: '', balance: '0' });
+    setModal('add');
+  };
+
+  const openEdit = (c: User) => {
+    setSelected(c);
+    setForm({ name: c.name, email: c.email, password: c.password, phone: c.phone, balance: String(c.balance || 0) });
+    setModal('edit');
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    const data = {
+      ...form,
+      balance: Number(form.balance),
+      role: 'customer',
+      avatar: form.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(),
+    };
+    if (modal === 'add') await usersApi.create(data);
+    else if (modal === 'edit' && selected) await usersApi.update(selected.id, { ...selected, ...data });
+    setSaving(false);
+    setModal(null);
+    load();
+  };
+
+  const handleDelete = async (id: number) => {
+    await usersApi.delete(id);
+    setDelConfirm(null);
+    load();
+  };
+
+  const filtered = customers.filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
+    c.email.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-white">Pelanggan</h2>
+          <p className="text-slate-400 text-sm mt-1">Kelola data pelanggan</p>
+        </div>
+        <button onClick={openAdd} className="flex items-center gap-2 bg-linear-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+          <Plus className="w-4 h-4" />
+          Tambah
+        </button>
+      </div>
+
+      <input
+        type="text"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        placeholder="Cari pelanggan..."
+        className="w-full max-w-sm bg-slate-800/60 border border-slate-700/60 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 transition-all"
+      />
+
+      {loading ? (
+        <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" /></div>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map(c => (
+            <div key={c.id} className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-4 flex items-center gap-4 hover:border-slate-600/50 transition-all">
+              <div className="w-12 h-12 rounded-xl bg-linear-to-br from-cyan-500/20 to-violet-600/20 border border-slate-700 flex items-center justify-center text-cyan-400 font-black text-sm shrink-0">
+                {c.avatar}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-white font-semibold">{c.name}</p>
+                <div className="flex flex-wrap gap-3 mt-1">
+                  <span className="flex items-center gap-1 text-slate-400 text-xs"><Mail className="w-3 h-3" />{c.email}</span>
+                  <span className="flex items-center gap-1 text-slate-400 text-xs"><Phone className="w-3 h-3" />{c.phone}</span>
+                  <span className="flex items-center gap-1 text-emerald-400 text-xs font-semibold"><Wallet className="w-3 h-3" />{formatRupiah(c.balance || 0)}</span>
+                </div>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button onClick={() => openEdit(c)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-cyan-500/20 hover:text-cyan-400 text-slate-400 transition-all">
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => setDelConfirm(c.id)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 transition-all">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && <p className="text-center text-slate-500 py-8">Tidak ada pelanggan ditemukan</p>}
+        </div>
+      )}
+
+      {/* Modal Add/Edit */}
+      {modal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700/50 rounded-3xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-white font-bold text-lg">{modal === 'add' ? 'Tambah Pelanggan' : 'Edit Pelanggan'}</h3>
+              <button onClick={() => setModal(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="space-y-4">
+              {[
+                { label: 'Nama Lengkap', key: 'name', type: 'text', placeholder: 'Nama pelanggan' },
+                { label: 'Email', key: 'email', type: 'email', placeholder: 'email@contoh.com' },
+                { label: 'Password', key: 'password', type: 'text', placeholder: 'Password' },
+                { label: 'No. HP', key: 'phone', type: 'tel', placeholder: '08xxxxxxxxxx' },
+                { label: 'Saldo (Rp)', key: 'balance', type: 'number', placeholder: '0' },
+              ].map(f => (
+                <div key={f.key}>
+                  <label className="text-slate-300 text-sm font-medium mb-1.5 block">{f.label}</label>
+                  <input
+                    type={f.type}
+                    value={(form as any)[f.key]}
+                    onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder}
+                    className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl px-4 py-3 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 transition-all"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button onClick={() => setModal(null)} className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-3 rounded-xl transition-all">Batal</button>
+              <button onClick={handleSave} disabled={saving} className="flex-1 bg-linear-to-r from-cyan-500 to-violet-600 text-white font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Check className="w-4 h-4" />Simpan</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirm */}
+      {delConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-red-500/30 rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <h3 className="text-white font-bold text-lg mb-2">Hapus Pelanggan?</h3>
+            <p className="text-slate-400 text-sm mb-5">Tindakan ini tidak bisa dibatalkan.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDelConfirm(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Batal</button>
+              <button onClick={() => handleDelete(delConfirm)} className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl">Hapus</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CustomersPage;
+
+
+===== src/pages/LoginPage.tsx =====
+import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { Wifi, Eye, EyeOff, Lock, Mail, Zap } from 'lucide-react';
+
+const LoginPage: React.FC = () => {
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    const ok = await login(email, password);
+    setLoading(false);
+    if (!ok) setError('Email atau password salah. Coba lagi.');
+  };
+
+  const fillDemo = (role: 'admin' | 'customer') => {
+    if (role === 'admin') { setEmail('admin@datapaket.id'); setPassword('admin123'); }
+    else { setEmail('budi@gmail.com'); setPassword('user123'); }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center relative overflow-hidden">
+      {/* Animated background blobs */}
+      <div className="absolute top-0 left-0 w-96 h-96 bg-cyan-500/10 rounded-full filter blur-3xl animate-pulse" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-violet-600/10 rounded-full filter blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-indigo-500/5 rounded-full filter blur-3xl" />
+
+      {/* Grid pattern */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(6,182,212,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(6,182,212,0.03)_1px,transparent_1px)] bg-size-[64px_64px]" />
+
+      <div className="relative z-10 w-full max-w-md px-4">
+        {/* Logo */}
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-3 mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-cyan-400 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+              <Wifi className="w-8 h-8 text-white" />
+            </div>
+            <div className="text-left">
+              <h1 className="text-2xl font-black text-white tracking-tight">DataPaket</h1>
+              <p className="text-cyan-400 text-xs font-semibold tracking-widest uppercase">Internet Store</p>
+            </div>
+          </div>
+          <p className="text-slate-400 text-sm">Masuk untuk melanjutkan</p>
+        </div>
+
+        {/* Card */}
+        <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8 shadow-2xl shadow-black/50">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl px-4 py-3 text-center">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label className="text-slate-300 text-sm font-medium mb-2 block">Email</label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="email@contoh.com"
+                  required
+                  className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl pl-11 pr-4 py-3.5 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 focus:bg-slate-800 transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-slate-300 text-sm font-medium mb-2 block">Password</label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl pl-11 pr-12 py-3.5 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 focus:bg-slate-800 transition-all"
+                />
+                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-linear-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/30 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <Zap className="w-4 h-4" />
+                  Masuk Sekarang
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Demo accounts */}
+          <div className="mt-6 pt-5 border-t border-slate-700/50">
+            <p className="text-slate-500 text-xs text-center mb-3">Akun Demo</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => fillDemo('admin')}
+                className="bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-cyan-500/40 text-slate-300 text-xs font-medium py-2.5 px-3 rounded-lg transition-all text-center"
+              >
+                <span className="text-cyan-400 block text-xs font-bold mb-0.5">Admin</span>
+                admin@datapaket.id
+              </button>
+              <button
+                onClick={() => fillDemo('customer')}
+                className="bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-violet-500/40 text-slate-300 text-xs font-medium py-2.5 px-3 rounded-lg transition-all text-center"
+              >
+                <span className="text-violet-400 block text-xs font-bold mb-0.5">Customer</span>
+                budi@gmail.com
+              </button>
+            </div>
+            <p className="text-slate-600 text-xs text-center mt-2">Password: admin123 / user123</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginPage;
+
+
+===== src/pages/PackagesPage.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2, X, Check, Zap, Clock, Gauge, Star, ShoppingCart } from 'lucide-react';
+import { packagesApi, transactionsApi, usersApi, formatRupiah, generateTransactionCode } from '../utils/api';
+import type { Package, User } from '../types';
+import { useAuth } from '../context/AuthContext';
+
+interface PackagesPageProps {
+  onNavigate?: (page: string) => void;
+}
+
+const PackagesPage: React.FC<PackagesPageProps> = ({ onNavigate }) => {
+  const { user, updateUser } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState<'add' | 'edit' | 'buy' | null>(null);
+  const [selected, setSelected] = useState<Package | null>(null);
+  const [delConfirm, setDelConfirm] = useState<number | null>(null);
+  const [buying, setBuying] = useState(false);
+  const [buySuccess, setBuySuccess] = useState(false);
+  const [payMethod, setPayMethod] = useState('Transfer Bank');
+  const [buyPhone, setBuyPhone] = useState(user?.phone || '');
+  const [form, setForm] = useState({ name: '', data: '', price: '', validity: '', speed: '', category: 'basic', description: '', popular: false, color: '#06b6d4' });
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('all');
+
+  const load = () => {
+    packagesApi.getAll().then(p => { setPackages(p); setLoading(false); });
+  };
+  useEffect(() => { load(); }, []);
+
+  const categories = ['all', 'basic', 'regular', 'pro', 'unlimited'];
+  const filtered = filter === 'all' ? packages : packages.filter(p => p.category === filter);
+
+  const openAdd = () => {
+    setForm({ name: '', data: '', price: '', validity: '', speed: '', category: 'basic', description: '', popular: false, color: '#06b6d4' });
+    setModal('add');
+  };
+  const openEdit = (p: Package) => {
+    setSelected(p);
+    setForm({ name: p.name, data: p.data, price: String(p.price), validity: String(p.validity), speed: p.speed, category: p.category, description: p.description, popular: p.popular, color: p.color });
+    setModal('edit');
+  };
+  const openBuy = (p: Package) => {
+    setSelected(p);
+    setBuyPhone(user?.phone || '');
+    setPayMethod('Transfer Bank');
+    setBuySuccess(false);
+    setModal('buy');
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    const data = { ...form, price: Number(form.price), validity: Number(form.validity) };
+    if (modal === 'add') await packagesApi.create(data);
+    else if (modal === 'edit' && selected) await packagesApi.update(selected.id, { ...selected, ...data });
+    setSaving(false);
+    setModal(null);
+    load();
+  };
+
+  const handleDelete = async (id: number) => {
+    await packagesApi.delete(id);
+    setDelConfirm(null);
+    load();
+  };
+
+  const handleBuy = async () => {
+    if (!selected || !user) return;
+    setBuying(true);
+    const txData = {
+      userId: user.id,
+      packageId: selected.id,
+      packageName: selected.name,
+      packageData: selected.data,
+      amount: selected.price,
+      status: 'success',
+      paymentMethod: payMethod,
+      phone: buyPhone,
+      createdAt: new Date().toISOString(),
+      transactionCode: generateTransactionCode(),
+    };
+    await transactionsApi.create(txData);
+    // Deduct balance
+    const newBalance = (user.balance || 0) - selected.price;
+    const updatedUser = { ...user, balance: Math.max(0, newBalance) };
+    await usersApi.update(user.id, updatedUser);
+    updateUser(updatedUser as User);
+    setBuying(false);
+    setBuySuccess(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-black text-white">{isAdmin ? 'Paket Data' : 'Beli Paket Data'}</h2>
+          <p className="text-slate-400 text-sm mt-1">{isAdmin ? 'Kelola paket internet' : 'Pilih paket yang sesuai kebutuhanmu'}</p>
+        </div>
+        {isAdmin && (
+          <button onClick={openAdd} className="flex items-center gap-2 bg-linear-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+            <Plus className="w-4 h-4" />Tambah
+          </button>
+        )}
+      </div>
+
+      {/* Customer balance */}
+      {!isAdmin && (
+        <div className="bg-linear-to-r from-cyan-500/10 to-violet-600/10 border border-cyan-500/20 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-slate-400 text-xs">Saldo Kamu</p>
+            <p className="text-white font-black text-xl">{formatRupiah(user?.balance || 0)}</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-cyan-500/20 to-violet-600/20 flex items-center justify-center">
+            <Zap className="w-5 h-5 text-cyan-400" />
+          </div>
+        </div>
+      )}
+
+      {/* Filter tabs */}
+      <div className="flex gap-2 flex-wrap">
+        {categories.map(c => (
+          <button
+            key={c}
+            onClick={() => setFilter(c)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-all ${
+              filter === c
+                ? 'bg-linear-to-r from-cyan-500 to-violet-600 text-white'
+                : 'bg-slate-800/60 text-slate-400 hover:text-white border border-slate-700/60'
+            }`}
+          >
+            {c === 'all' ? 'Semua' : c}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" /></div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map(p => (
+            <div key={p.id} className="relative bg-slate-900/60 border border-slate-700/50 rounded-2xl p-5 hover:border-slate-600/50 transition-all group overflow-hidden">
+              {p.popular && (
+                <div className="absolute top-3 right-3 flex items-center gap-1 bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-bold px-2 py-0.5 rounded-full">
+                  <Star className="w-3 h-3" />Populer
+                </div>
+              )}
+
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ background: `${p.color}20`, border: `1px solid ${p.color}40` }}>
+                <Zap className="w-6 h-6" style={{ color: p.color }} />
+              </div>
+
+              <h3 className="text-white font-bold text-lg">{p.name}</h3>
+              <p className="text-slate-400 text-xs mt-1 mb-3">{p.description}</p>
+
+              <div className="flex gap-3 mb-4">
+                <span className="flex items-center gap-1 text-slate-300 text-xs"><Gauge className="w-3 h-3 text-slate-500" />{p.speed}</span>
+                <span className="flex items-center gap-1 text-slate-300 text-xs"><Clock className="w-3 h-3 text-slate-500" />{p.validity} hari</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-slate-500">Data</p>
+                  <p className="font-black text-xl" style={{ color: p.color }}>{p.data}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500">Harga</p>
+                  <p className="text-white font-bold">{formatRupiah(p.price)}</p>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-slate-700/50 flex gap-2">
+                {isAdmin ? (
+                  <>
+                    <button type='button' onClick={() => openEdit(p)} className="flex-1 flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 rounded-xl transition-all">
+                      <Pencil className="w-3.5 h-3.5" />Edit
+                    </button>
+                    <button type='button' onClick={() => setDelConfirm(p.id)} className="w-9 flex items-center justify-center bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 rounded-xl transition-all">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                ) : (
+                  <button onClick={() => openBuy(p)} className="flex-1 flex items-center justify-center gap-1.5 text-white text-sm font-bold py-2.5 rounded-xl transition-all" style={{ background: `linear-gradient(to right, ${p.color}, ${p.color}cc)` }}>
+                    <ShoppingCart className="w-4 h-4" />Beli Sekarang
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Admin Add/Edit Modal */}
+      {(modal === 'add' || modal === 'edit') && isAdmin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-700/50 rounded-3xl p-6 w-full max-w-md shadow-2xl my-4">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-white font-bold text-lg">{modal === 'add' ? 'Tambah Paket' : 'Edit Paket'}</h3>
+              <button onClick={() => setModal(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="space-y-3">
+              {[
+                { label: 'Nama Paket', key: 'name', type: 'text', ph: 'Starter 1GB' },
+                { label: 'Data', key: 'data', type: 'text', ph: '1 GB' },
+                { label: 'Harga (Rp)', key: 'price', type: 'number', ph: '15000' },
+                { label: 'Masa Aktif (hari)', key: 'validity', type: 'number', ph: '7' },
+                { label: 'Kecepatan', key: 'speed', type: 'text', ph: '10 Mbps' },
+                { label: 'Deskripsi', key: 'description', type: 'text', ph: 'Deskripsi singkat...' },
+              ].map(f => (
+                <div key={f.key}>
+                  <label className="text-slate-300 text-xs font-medium mb-1 block">{f.label}</label>
+                  <input type={f.type} value={(form as any)[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
+                    placeholder={f.ph}
+                    className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2.5 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 transition-all"
+                  />
+                </div>
+              ))}
+              <div>
+                <label className="text-slate-300 text-xs font-medium mb-1 block">Kategori</label>
+                <select value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
+                  className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/60">
+                  {['basic', 'regular', 'pro', 'unlimited'].map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="text-slate-300 text-xs font-medium">Warna Paket</label>
+                <input type="color" value={form.color} onChange={e => setForm(p => ({ ...p, color: e.target.value }))}
+                  className="w-8 h-8 rounded-lg border border-slate-700 cursor-pointer" />
+                <label className="flex items-center gap-2 text-slate-300 text-xs font-medium ml-auto">
+                  <input type="checkbox" checked={form.popular} onChange={e => setForm(p => ({ ...p, popular: e.target.checked }))} />
+                  Populer
+                </label>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setModal(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Batal</button>
+              <button onClick={handleSave} disabled={saving} className="flex-1 bg-linear-to-r from-cyan-500 to-violet-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Check className="w-4 h-4" />Simpan</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Buy Modal */}
+      {modal === 'buy' && selected && !isAdmin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700/50 rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            {buySuccess ? (
+              <div className="text-center py-4">
+                <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-8 h-8 text-emerald-400" />
+                </div>
+                <h3 className="text-white font-black text-xl mb-2">Pembelian Berhasil!</h3>
+                <p className="text-slate-400 text-sm mb-1">Paket <span className="text-white font-semibold">{selected.name}</span> aktif</p>
+                <p className="text-emerald-400 font-bold mb-6">{selected.data} selama {selected.validity} hari</p>
+                <div className="flex gap-3">
+                  <button onClick={() => setModal(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Tutup</button>
+                  <button onClick={() => { setModal(null); onNavigate?.('my-transactions'); }} className="flex-1 bg-linear-to-r from-cyan-500 to-violet-600 text-white font-bold py-3 rounded-xl">Lihat Riwayat</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-5">
+                  <h3 className="text-white font-bold text-lg">Konfirmasi Pembelian</h3>
+                  <button onClick={() => setModal(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                </div>
+                <div className="bg-slate-800/60 rounded-2xl p-4 mb-4">
+                  <div className="flex justify-between mb-2">
+                    <span className="text-slate-400 text-sm">Paket</span>
+                    <span className="text-white font-semibold text-sm">{selected.name}</span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-slate-400 text-sm">Data</span>
+                    <span className="text-white text-sm">{selected.data}</span>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-slate-400 text-sm">Masa Aktif</span>
+                    <span className="text-white text-sm">{selected.validity} hari</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-slate-700">
+                    <span className="text-slate-400 text-sm font-semibold">Total</span>
+                    <span className="text-emerald-400 font-black">{formatRupiah(selected.price)}</span>
+                  </div>
+                </div>
+                <div className="space-y-3 mb-5">
+                  <div>
+                    <label className="text-slate-300 text-xs font-medium mb-1 block">No. HP</label>
+                    <input type="tel" value={buyPhone} onChange={e => setBuyPhone(e.target.value)}
+                      className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/60" />
+                  </div>
+                  <div>
+                    <label className="text-slate-300 text-xs font-medium mb-1 block">Metode Pembayaran</label>
+                    <select value={payMethod} onChange={e => setPayMethod(e.target.value)}
+                      className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/60">
+                      {['Transfer Bank', 'E-Wallet', 'QRIS', 'Kartu Kredit'].map(m => <option key={m}>{m}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={() => setModal(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Batal</button>
+                  <button onClick={handleBuy} disabled={buying} className="flex-1 bg-linear-to-r from-cyan-500 to-violet-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                    {buying ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Bayar Sekarang'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirm */}
+      {delConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-red-500/30 rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <h3 className="text-white font-bold text-lg mb-2">Hapus Paket?</h3>
+            <p className="text-slate-400 text-sm mb-5">Paket ini akan dihapus permanen.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDelConfirm(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Batal</button>
+              <button onClick={() => handleDelete(delConfirm)} className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl">Hapus</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PackagesPage;
+
+
+===== src/pages/TransactionsPage.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Receipt, Search, Trash2 } from 'lucide-react';
+import { transactionsApi, formatRupiah } from '../utils/api';
+import type { Transaction } from '../types';
+import { useAuth } from '../context/AuthContext';
+
+const TransactionsPage: React.FC<{ myOnly?: boolean }> = ({ myOnly = false }) => {
+  const { user } = useAuth();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [delConfirm, setDelConfirm] = useState<number | null>(null);
+
+  const load = () => {
+    const fn = myOnly && user ? transactionsApi.getByUserId(user.id) : transactionsApi.getAll();
+    fn.then(t => { setTransactions(t); setLoading(false); });
+  };
+  useEffect(() => { load(); }, []);
+
+  const handleDelete = async (id: number) => {
+    await transactionsApi.delete(id);
+    setDelConfirm(null);
+    load();
+  };
+
+  const filtered = transactions.filter(t => {
+    const matchSearch = t.transactionCode.toLowerCase().includes(search.toLowerCase()) ||
+      t.packageName.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  const statusLabel: Record<string, string> = { success: 'Berhasil', pending: 'Pending', failed: 'Gagal' };
+  const statusColor: Record<string, string> = {
+    success: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+    pending: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+    failed: 'bg-red-500/20 text-red-400 border-red-500/30',
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-black text-white">{myOnly ? 'Riwayat Transaksi' : 'Semua Transaksi'}</h2>
+        <p className="text-slate-400 text-sm mt-1">{myOnly ? 'Riwayat pembelian paketmu' : 'Kelola semua transaksi'}</p>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap gap-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Cari transaksi..."
+            className="bg-slate-800/60 border border-slate-700/60 rounded-xl pl-9 pr-4 py-2.5 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500/60 transition-all w-64"
+          />
+        </div>
+        <div className="flex gap-2">
+          {['all', 'success', 'pending', 'failed'].map(s => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold capitalize transition-all ${
+                statusFilter === s
+                  ? 'bg-linear-to-r from-cyan-500 to-violet-600 text-white'
+                  : 'bg-slate-800/60 text-slate-400 hover:text-white border border-slate-700/60'
+              }`}
+            >
+              {s === 'all' ? 'Semua' : statusLabel[s]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" /></div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.length === 0 ? (
+            <div className="text-center py-16">
+              <Receipt className="w-12 h-12 text-slate-700 mx-auto mb-3" />
+              <p className="text-slate-500">Tidak ada transaksi ditemukan</p>
+            </div>
+          ) : (
+            filtered.slice().reverse().map(t => (
+              <div key={t.id} className="bg-slate-900/60 border border-slate-700/50 rounded-2xl p-4 hover:border-slate-600/50 transition-all">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <p className="text-white font-bold">{t.packageName}</p>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${statusColor[t.status]}`}>
+                        {statusLabel[t.status]}
+                      </span>
+                    </div>
+                    <p className="text-slate-500 text-xs font-mono mb-2">{t.transactionCode}</p>
+                    <div className="flex flex-wrap gap-3 text-xs text-slate-400">
+                      <span>📱 {t.phone}</span>
+                      <span>💳 {t.paymentMethod}</span>
+                      <span>📅 {new Date(t.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                      <span>📦 {t.packageData}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <p className="text-emerald-400 font-black text-lg">{formatRupiah(t.amount)}</p>
+                    {user?.role === 'admin' && (
+                      <button onClick={() => setDelConfirm(t.id)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 transition-all">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Delete confirm */}
+      {delConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-red-500/30 rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <h3 className="text-white font-bold text-lg mb-2">Hapus Transaksi?</h3>
+            <p className="text-slate-400 text-sm mb-5">Data transaksi akan dihapus permanen.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDelConfirm(null)} className="flex-1 bg-slate-800 text-slate-300 font-medium py-3 rounded-xl">Batal</button>
+              <button onClick={() => handleDelete(delConfirm)} className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl">Hapus</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TransactionsPage;
+
+
+===== src/types/index.ts =====
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  password: string;
+  role: 'admin' | 'customer';
+  phone: string;
+  avatar: string;
+  balance?: number;
+}
+
+export interface Package {
+  id: number;
+  name: string;
+  data: string;
+  price: number;
+  validity: number;
+  speed: string;
+  category: 'basic' | 'regular' | 'pro' | 'unlimited';
+  description: string;
+  popular: boolean;
+  color: string;
+}
+
+export interface Transaction {
+  id: number;
+  userId: number;
+  packageId: number;
+  packageName: string;
+  packageData: string;
+  amount: number;
+  status: 'success' | 'pending' | 'failed';
+  paymentMethod: string;
+  phone: string;
+  createdAt: string;
+  transactionCode: string;
+}
+
+export interface AuthContextType {
+  user: User | null;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => void;
+  updateUser: (user: User) => void;
+}
+
+
+===== src/utils/api.ts =====
+import axios from 'axios';
+
+const API_BASE = 'http://localhost:3001';
+
+const api = axios.create({
+  baseURL: API_BASE,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+export const authApi = {
+  login: async (email: string, password: string) => {
+    const res = await api.get(`/users?email=${email}&password=${password}`);
+    return res.data[0] || null;
+  },
+};
+
+export const usersApi = {
+  getAll: () => api.get('/users').then(r => r.data),
+  getById: (id: number) => api.get(`/users/${id}`).then(r => r.data),
+  create: (data: any) => api.post('/users', data).then(r => r.data),
+  update: (id: number, data: any) => api.put(`/users/${id}`, data).then(r => r.data),
+  delete: (id: number) => api.delete(`/users/${id}`).then(r => r.data),
+};
+
+export const packagesApi = {
+  getAll: () => api.get('/packages').then(r => r.data),
+  getById: (id: number) => api.get(`/packages/${id}`).then(r => r.data),
+  create: (data: any) => api.post('/packages', data).then(r => r.data),
+  update: (id: number, data: any) => api.put(`/packages/${id}`, data).then(r => r.data),
+  delete: (id: number) => api.delete(`/packages/${id}`).then(r => r.data),
+};
+
+export const transactionsApi = {
+  getAll: () => api.get('/transactions').then(r => r.data),
+  getByUserId: (userId: number) => api.get(`/transactions?userId=${userId}`).then(r => r.data),
+  create: (data: any) => api.post('/transactions', data).then(r => r.data),
+  update: (id: number, data: any) => api.put(`/transactions/${id}`, data).then(r => r.data),
+  delete: (id: number) => api.delete(`/transactions/${id}`).then(r => r.data),
+};
+
+export const formatRupiah = (amount: number): string => {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+  }).format(amount);
+};
+
+export const generateTransactionCode = (): string => {
+  const now = new Date();
+  const date = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const rand = Math.floor(Math.random() * 900 + 100);
+  return `TRX-${date}-${rand}`;
+};
+
+

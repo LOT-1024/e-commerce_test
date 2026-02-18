@@ -1,0 +1,184 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "name": "Admin Utama",
+      "email": "admin@plantshop.id",
+      "password": "admin123",
+      "role": "admin",
+      "phone": "081234567890",
+      "avatar": "AU"
+    },
+    {
+      "id": "2",
+      "name": "Rudi Hermawan",
+      "email": "rudi@gmail.com",
+      "password": "user123",
+      "role": "customer",
+      "phone": "082345678901",
+      "avatar": "RH",
+      "balance": 325000
+    },
+    {
+      "id": "3",
+      "name": "Dewi Lestari",
+      "email": "dewi@gmail.com",
+      "password": "user123",
+      "role": "customer",
+      "phone": "083456789012",
+      "avatar": "DL",
+      "balance": 500000
+    },
+    {
+      "id": "4",
+      "name": "Bambang Susilo",
+      "email": "bambang@gmail.com",
+      "password": "user123",
+      "role": "customer",
+      "phone": "084567890123",
+      "avatar": "BS",
+      "balance": 75000
+    }
+  ],
+  "plants": [
+    {
+      "id": "1",
+      "name": "Monstera Deliciosa",
+      "category": "indoor",
+      "price": 85000,
+      "careLevel": "easy",
+      "light": "medium",
+      "water": "moderate",
+      "description": "Tanaman hias dengan daun unik berlubang",
+      "popular": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "2",
+      "name": "Lidah Mertua",
+      "category": "indoor",
+      "price": 45000,
+      "careLevel": "easy",
+      "light": "low",
+      "water": "low",
+      "description": "Pembersih udara alami, sangat mudah dirawat",
+      "popular": true,
+      "color": "#059669"
+    },
+    {
+      "id": "3",
+      "name": "Kaktus Mini",
+      "category": "succulent",
+      "price": 25000,
+      "careLevel": "easy",
+      "light": "bright",
+      "water": "low",
+      "description": "Kaktus hias kecil, cocok untuk meja kerja",
+      "popular": false,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "4",
+      "name": "Palem Kuning",
+      "category": "outdoor",
+      "price": 125000,
+      "careLevel": "moderate",
+      "light": "bright",
+      "water": "moderate",
+      "description": "Tanaman taman yang elegan",
+      "popular": false,
+      "color": "#65a30d"
+    },
+    {
+      "id": "5",
+      "name": "Rosemary",
+      "category": "herb",
+      "price": 35000,
+      "careLevel": "moderate",
+      "light": "bright",
+      "water": "moderate",
+      "description": "Herba aromatik untuk memasak",
+      "popular": true,
+      "color": "#16a34a"
+    },
+    {
+      "id": "6",
+      "name": "Anggrek Bulan",
+      "category": "flower",
+      "price": 95000,
+      "careLevel": "expert",
+      "light": "medium",
+      "water": "moderate",
+      "description": "Bunga anggrek elegan dengan perawatan khusus",
+      "popular": false,
+      "color": "#d946ef"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "1",
+      "userId": 2,
+      "plantId": 1,
+      "plantName": "Monstera Deliciosa",
+      "amount": 85000,
+      "status": "success",
+      "paymentMethod": "Transfer Bank",
+      "phone": "082345678901",
+      "address": "Jl. Merpati No. 10, Jakarta",
+      "createdAt": "2024-01-15T10:30:00.000Z",
+      "transactionCode": "TRX-20240115-001"
+    },
+    {
+      "id": "2",
+      "userId": 2,
+      "plantId": 3,
+      "plantName": "Kaktus Mini",
+      "amount": 25000,
+      "status": "success",
+      "paymentMethod": "E-Wallet",
+      "phone": "082345678901",
+      "address": "Jl. Merpati No. 10, Jakarta",
+      "createdAt": "2024-01-20T14:15:00.000Z",
+      "transactionCode": "TRX-20240120-002"
+    },
+    {
+      "id": "3",
+      "userId": 3,
+      "plantId": 2,
+      "plantName": "Lidah Mertua",
+      "amount": 45000,
+      "status": "success",
+      "paymentMethod": "QRIS",
+      "phone": "083456789012",
+      "address": "Jl. Kenanga No. 5, Bandung",
+      "createdAt": "2024-01-22T09:00:00.000Z",
+      "transactionCode": "TRX-20240122-003"
+    },
+    {
+      "id": "4",
+      "userId": 4,
+      "plantId": 6,
+      "plantName": "Anggrek Bulan",
+      "amount": 95000,
+      "status": "pending",
+      "paymentMethod": "Transfer Bank",
+      "phone": "084567890123",
+      "address": "Jl. Mawar No. 3, Surabaya",
+      "createdAt": "2024-01-25T16:45:00.000Z",
+      "transactionCode": "TRX-20240125-004"
+    },
+    {
+      "id": "8f2c",
+      "userId": "2",
+      "plantId": "3",
+      "plantName": "Kaktus Mini",
+      "amount": 25000,
+      "status": "success",
+      "paymentMethod": "Transfer Bank",
+      "phone": "082345678901",
+      "address": "asfdsfasdf",
+      "createdAt": "2026-02-18T15:58:22.643Z",
+      "transactionCode": "TRX-20260218-420"
+    }
+  ]
+}
